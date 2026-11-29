@@ -402,6 +402,23 @@ private fun PhotoSettingsScreen(
                 Box(
                     Modifier
                         .size(260.dp)
+                        // Apply the fade to the fixed preview window, not to the moving photo.
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colorStops = arrayOf(
+                                        0f to Color.White,
+                                        (220f / 260f) to Color.White,
+                                        1f to Color.Transparent
+                                    ),
+                                    center = Offset(size.width / 2f, size.height / 2f),
+                                    radius = size.width / 2f
+                                ),
+                                blendMode = BlendMode.DstIn
+                            )
+                        }
                         .pointerInput(uri) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
                                 val cropSize = size.width * (220f / 260f)
@@ -435,22 +452,7 @@ private fun PhotoSettingsScreen(
                                 translationX = panX * size.width * cropScale
                                 translationY = panY * size.height * cropScale
                             }
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colorStops = arrayOf(
-                                            0f to Color.White,
-                                            (220f / 260f) to Color.White,
-                                            1f to Color.Transparent
-                                        ),
-                                        center = Offset(size.width / 2f, size.height / 2f),
-                                        radius = size.width / 2f
-                                    ),
-                                    blendMode = BlendMode.DstIn
-                                )
-                            }
+
                     )
                     // The sharp inner circle is exactly the area that will become the avatar.
                     Image(
