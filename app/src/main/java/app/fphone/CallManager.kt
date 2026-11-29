@@ -1,6 +1,7 @@
 package app.fphone
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -851,7 +852,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
             lastEndReason = null
             MessageLog.add(app, "CALL", "incoming call screen started id=$id")
             Notifications.showIncoming(app, c.peerName, c.video, 50_000L)
-            if (visible > 0) app.startActivity(CallActivity.intent(app))
+            if (visible > 0) app.startActivity(CallActivity.intent(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         val newIce = m.optJSONObject("ice")
         if (newIce != null) ice = newIce

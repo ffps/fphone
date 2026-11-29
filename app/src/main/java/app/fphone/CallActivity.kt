@@ -25,7 +25,7 @@ class CallActivity : ComponentActivity(), CallManager.Listener {
 
         fun intent(ctx: Context): Intent =
             Intent(ctx, CallActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 
     // Registered before onCreate; must not be called after STARTED.

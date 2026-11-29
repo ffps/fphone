@@ -9,6 +9,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.TaskStackBuilder
 
 object Notifications {
     const val CH_INCOMING = "incoming_v1"
@@ -110,14 +111,19 @@ object Notifications {
         MessageLog.add(ctx, "PUSH", "test notification displayed")
     }
 
+    private fun callActivityPendingIntent(ctx: Context, requestCode: Int, intent: Intent): PendingIntent? =
+        TaskStackBuilder.create(ctx)
+            .addNextIntentWithParentStack(intent)
+            .getPendingIntent(requestCode, immutable())
+
     private fun immutable(): Int = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
     /** Heads-up / full-screen notification with ringtone for an incoming call. */
     fun showIncoming(ctx: Context, name: String, video: Boolean, timeoutMs: Long) {
         ensureChannels(ctx)
-        val open = PendingIntent.getActivity(ctx, 1, CallActivity.intent(ctx), immutable())
-        val accept = PendingIntent.getActivity(
-            ctx, 2, CallActivity.intent(ctx).putExtra(CallActivity.EXTRA_ACCEPT, true), immutable()
+        val open = callActivityPendingIntent(ctx, 1, CallActivity.intent(ctx))
+        val accept = callActivityPendingIntent(
+            ctx, 2, CallActivity.intent(ctx).putExtra(CallActivity.EXTRA_ACCEPT, true)
         )
         val decline = PendingIntent.getBroadcast(
             ctx, 3, Intent(ctx, CallActionReceiver::class.java).setAction(ACTION_DECLINE), immutable()
@@ -149,7 +155,7 @@ object Notifications {
     /** Notification of the foreground service that keeps a call alive. */
     fun ongoing(ctx: Context, name: String, hangup: PendingIntent): Notification {
         ensureChannels(ctx)
-        val open = PendingIntent.getActivity(ctx, 5, CallActivity.intent(ctx), immutable())
+        val open = callActivityPendingIntent(ctx, 5, CallActivity.intent(ctx))
         return NotificationCompat.Builder(ctx, CH_ONGOING)
             .setSmallIcon(R.drawable.ic_stat_call)
             .setContentTitle(ctx.getString(R.string.notif_ongoing_title))

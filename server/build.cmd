@@ -5,7 +5,7 @@ set CGO_ENABLED=0
 
 :: go mod tidy
 
-set ver=1.1.3
+set ver=1.1.4
 
 go build -ldflags "-s -w -X main.version=%ver%" -o fphone.exe .
 

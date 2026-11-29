@@ -42,6 +42,7 @@
 
         <activity
             android:name=".CallActivity"
+            android:parentActivityName=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
             android:exported="false"
             android:launchMode="singleTop" />
