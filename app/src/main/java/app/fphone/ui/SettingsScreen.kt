@@ -59,10 +59,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
@@ -394,10 +401,10 @@ private fun PhotoSettingsScreen(
             } else {
                 Box(
                     Modifier
-                        .size(220.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .size(260.dp)
                         .pointerInput(uri) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
+                                val cropSize = size.width * (220f / 260f)
                                 val nextZoom = (zoom * gestureZoom).coerceIn(1f, 5f)
                                 zoom = nextZoom
                                 val minSide = minOf(bmp.width, bmp.height).toFloat()
@@ -405,17 +412,55 @@ private fun PhotoSettingsScreen(
                                 val imageHeightRatio = (if (rotation % 180 == 0) bmp.height else bmp.width) / minSide
                                 val limitX = (nextZoom * imageWidthRatio - 1f) / 2f
                                 val limitY = (nextZoom * imageHeightRatio - 1f) / 2f
-                                panX = (panX + pan.x / size.width).coerceIn(-limitX, limitX)
-                                panY = (panY + pan.y / size.height).coerceIn(-limitY, limitY)
+                                panX = (panX + pan.x / cropSize).coerceIn(-limitX, limitX)
+                                panY = (panY + pan.y / cropSize).coerceIn(-limitY, limitY)
                             }
                         }
                 ) {
+                    // Faded overflow makes it clear that the photo can be moved beyond the crop.
                     Image(
                         bmp.asImageBitmap(),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
+                            .clip(CircleShape)
+                            .graphicsLayer {
+                                rotationZ = rotation.toFloat()
+                                val minSide = minOf(bmp.width, bmp.height).toFloat()
+                                val fitScale = maxOf(bmp.width, bmp.height).toFloat() / minSide
+                                val cropScale = 220f / 260f
+                                scaleX = zoom * fitScale * cropScale
+                                scaleY = zoom * fitScale * cropScale
+                                translationX = panX * size.width * cropScale
+                                translationY = panY * size.height * cropScale
+                            }
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colorStops = arrayOf(
+                                            0f to Color.White,
+                                            (220f / 260f) to Color.White,
+                                            1f to Color.Transparent
+                                        ),
+                                        center = Offset(size.width / 2f, size.height / 2f),
+                                        radius = size.width / 2f
+                                    ),
+                                    blendMode = BlendMode.DstIn
+                                )
+                            }
+                    )
+                    // The sharp inner circle is exactly the area that will become the avatar.
+                    Image(
+                        bmp.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(220.dp)
+                            .align(androidx.compose.ui.Alignment.Center)
+                            .clip(CircleShape)
                             .graphicsLayer {
                                 rotationZ = rotation.toFloat()
                                 val minSide = minOf(bmp.width, bmp.height).toFloat()
@@ -425,6 +470,12 @@ private fun PhotoSettingsScreen(
                                 translationX = panX * size.width
                                 translationY = panY * size.height
                             }
+                    )
+                    Box(
+                        Modifier
+                            .size(220.dp)
+                            .align(androidx.compose.ui.Alignment.Center)
+                            .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
                     )
                 }
             }
