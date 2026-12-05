@@ -221,7 +221,7 @@ fun CallScreen(onAccept: () -> Unit, onToggleCamera: () -> Unit, onFinish: () ->
                 CallButton(
                     R.drawable.ic_volume_up, "",
                     if (calls.speaker) active else idle,
-                    if (calls.speaker) MaterialTheme.colorScheme.onPrimary else idleContent,
+                    idleContent,
                     52.dp
                 ) { calls.toggleSpeaker() }
                 if (videoCapable) CallButton(
