@@ -45,8 +45,15 @@ object TelecomCalls {
         val id = extras?.getString(EXTRA_CALL_ID).orEmpty()
         val name = extras?.getString(EXTRA_CALLER).orEmpty()
         val connection = KukukhaConnection(context, id, name)
-        if (id.isNotEmpty()) connections[id] = connection
-        MessageLog.add(context, "TELECOM", "incoming Telecom connection created id=$id")
+        val call = context.calls.call
+        if (id.isNotEmpty() && call?.id == id && context.calls.state == CallManager.State.INCOMING) {
+            connections[id] = connection
+            MessageLog.add(context, "TELECOM", "incoming Telecom connection created id=$id")
+        } else {
+            connection.setDisconnected(DisconnectCause(DisconnectCause.CANCELED))
+            connection.destroy()
+            MessageLog.add(context, "TELECOM", "stale incoming Telecom connection discarded id=$id")
+        }
         return connection
     }
 
