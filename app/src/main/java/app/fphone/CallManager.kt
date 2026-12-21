@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.telephony.TelephonyManager
+import android.telecom.DisconnectCause
 import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.PeerConnection
@@ -638,6 +639,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
         cameraWanted = withCamera
         cameraOn = withCamera
         c.video = c.video && withCamera
+        TelecomCalls.setDialing(c.id)
         Notifications.cancelIncoming(app)
         main.removeCallbacks(expire)
         state = State.CONNECTING
@@ -789,6 +791,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
         lastEndReason = null
         MessageLog.add(app, "PUSH", "incoming call received id=$callId from=$fromId")
         Notifications.showIncoming(app, name, video, remaining)
+        TelecomCalls.showIncoming(app, c.id, c.peerName, c.video)
         main.removeCallbacks(expire)
         main.postDelayed(expire, remaining)
         ensureConnected() // the server then sends the call details (with TURN credentials)
@@ -852,6 +855,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
             lastEndReason = null
             MessageLog.add(app, "CALL", "incoming call screen started id=$id")
             Notifications.showIncoming(app, c.peerName, c.video, 50_000L)
+            TelecomCalls.showIncoming(app, c.id, c.peerName, c.video)
             if (visible > 0) app.startActivity(CallActivity.intent(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         val newIce = m.optJSONObject("ice")
@@ -969,6 +973,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
                 restarts = 0
                 if (this.state == State.CONNECTING) {
                     this.state = State.ACTIVE
+                    TelecomCalls.setActive(c.id)
                     connectedSince = SystemClock.elapsedRealtime()
                     send(JSONObject().put("t", "call.connected").put("call", c.id))
                     engine?.limitBitrate()
@@ -1133,6 +1138,7 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
     private fun endLocal(reason: String) {
         val c = call ?: return
         recordHistory(c, reason)
+        TelecomCalls.finish(c.id, if (reason == "declined") DisconnectCause.REJECTED else DisconnectCause.LOCAL)
         MessageLog.add(app, "call ended: $reason")
         lastEndReason = reason
         lastPeerName = c.peerName
