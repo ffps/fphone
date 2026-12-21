@@ -2,7 +2,6 @@ package app.fphone
 
 import android.content.ComponentName
 import android.content.Context
-import android.net.Uri
 import android.os.Bundle
 import android.telecom.Connection
 import android.telecom.ConnectionRequest
@@ -122,7 +121,6 @@ object TelecomCalls {
         register(context)
     }
 
-    private const val EXTRA_UNUSED = "unused"
 }
 
 class KukukhaConnectionService : ConnectionService() {
@@ -142,12 +140,12 @@ class KukukhaConnectionService : ConnectionService() {
 }
 
 private class KukukhaConnection(
-    private val context: Context,
+    context: Context,
     private val callId: String,
     caller: String
 ) : Connection() {
     init {
-        connectionProperties = PROPERTY_SELF_MANAGED
+        setConnectionProperties(PROPERTY_SELF_MANAGED)
         setAudioModeIsVoip(true)
         setCallerDisplayName(caller, TelecomManager.PRESENTATION_ALLOWED)
         setRinging()
