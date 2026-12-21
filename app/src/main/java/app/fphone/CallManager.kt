@@ -836,15 +836,17 @@ class CallManager(private val app: App) : Signaling.Listener, RtcEngine.Events {
             maybeDisconnect()
             return
         }
-        if (cellularCallActive()) {
+        var c = call
+        if (c != null && c.id != id) return // another call is going on
+        // A call already received through FCM has already passed the cellular-line check.
+        // Telecom may report that same announced call as an active call, so do not check it twice.
+        if (c == null && cellularCallActive()) {
             MessageLog.add(app, "CALL", "incoming call rejected: cellular line is busy id=$id")
             send(JSONObject().put("t", "call.reject").put("call", id).put("reason", "busy"))
             maybeDisconnect()
             return
         }
 
-        var c = call
-        if (c != null && c.id != id) return // another call is going on
         if (c == null) {
             c = CallInfo(id, false, peer.getLong("id"), peer.optString("name"), info.optString("media") == "video")
             remoteCameraOn = c.video
