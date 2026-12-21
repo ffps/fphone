@@ -5,7 +5,7 @@ set CGO_ENABLED=0
 
 :: go mod tidy
 
-set ver=1.1.8
+set ver=1.1.9
 
 :: Release v1.1.7
 
