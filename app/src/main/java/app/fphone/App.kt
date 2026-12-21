@@ -22,6 +22,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Notifications.ensureChannels(this)
+        TelecomCalls.initialize(this)
     }
 }
 
